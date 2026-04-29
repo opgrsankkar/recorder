@@ -1,0 +1,101 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --page: #f5f7f2;
+  --surface: #ffffff;
+  --surface-soft: #edf5eb;
+  --field: #fbfdf9;
+  --border: #dbe6d7;
+  --border-strong: #bdcfb8;
+  --text: #40513d;
+  --muted: #6e806a;
+  --heading: #172116;
+  --accent: #2f9e44;
+  --secondary: #0f766e;
+  --accent-contrast: #ffffff;
+  --shadow: 0 16px 32px rgba(36, 58, 34, 0.08);
+}
+
+:root[data-theme='2'] {
+  --page: #fff7ed;
+  --surface: #fffdf8;
+  --surface-soft: #ffedd5;
+  --field: #fffbf4;
+  --border: #fed7aa;
+  --border-strong: #fdba74;
+  --text: #5f4634;
+  --muted: #8a654a;
+  --heading: #21140c;
+  --accent: #ea580c;
+  --secondary: #2563eb;
+  --accent-contrast: #ffffff;
+  --shadow: 0 16px 32px rgba(154, 83, 28, 0.1);
+}
+
+:root[data-theme='3'] {
+  --page: #f8f5ff;
+  --surface: #ffffff;
+  --surface-soft: #f1eaff;
+  --field: #fcfaff;
+  --border: #ded2f5;
+  --border-strong: #c4b5fd;
+  --text: #514569;
+  --muted: #74668b;
+  --heading: #201331;
+  --accent: #7c3aed;
+  --secondary: #db2777;
+  --accent-contrast: #ffffff;
+  --shadow: 0 16px 32px rgba(72, 49, 115, 0.1);
+}
+
+:root[data-theme='4'] {
+  --page: #f4f1ea;
+  --surface: #fffefa;
+  --surface-soft: #ebe4d8;
+  --field: #fffaf0;
+  --border: #ddd3c0;
+  --border-strong: #bdae93;
+  --text: #50483a;
+  --muted: #776b58;
+  --heading: #211c13;
+  --accent: #8f5d23;
+  --secondary: #2b6f6c;
+  --accent-contrast: #ffffff;
+  --shadow: 0 16px 32px rgba(84, 70, 47, 0.1);
+}
+
+:root[data-theme='5'] {
+  color-scheme: dark;
+  --page: #101216;
+  --surface: #181b21;
+  --surface-soft: #222832;
+  --field: #11151b;
+  --border: #2c3440;
+  --border-strong: #3f4b5a;
+  --text: #d4dae2;
+  --muted: #96a1af;
+  --heading: #f7fafc;
+  --accent: #22c55e;
+  --secondary: #38bdf8;
+  --accent-contrast: #07120a;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100svh;
+  background: var(--page);
+}
+
+#root {
+  min-height: 100svh;
+}
