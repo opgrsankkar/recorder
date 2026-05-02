@@ -72,15 +72,30 @@ const mealIconCatalog = {
     icon: 'material-symbols:restaurant',
     keywords: ['meal', 'food', 'plate', 'dish', 'family meal'],
   },
+  curryRice: {
+    label: 'Curry rice',
+    icon: 'twemoji:curry-rice',
+    keywords: ['curry rice', 'kari', 'japanese curry', 'katsu curry'],
+  },
   breakfastDining: {
     label: 'Breakfast',
     icon: 'material-symbols:breakfast-dining',
     keywords: ['breakfast', 'morning', 'poha', 'upma', 'idli', 'dosa', 'uttapam', 'pongal', 'appam', 'pesarattu'],
   },
+  waffle: {
+    label: 'Dosa / waffle',
+    icon: 'twemoji:waffle',
+    keywords: ['dosa', 'masala dosa', 'plain dosa', 'set dosa', 'neer dosa', 'waffle'],
+  },
   bakeryDining: {
     label: 'Bread',
     icon: 'material-symbols:bakery-dining',
     keywords: ['bread', 'bakery', 'toast', 'croissant', 'paratha', 'naan', 'roti', 'chapati', 'kulcha', 'bun'],
+  },
+  flatbread: {
+    label: 'Flatbread',
+    icon: 'twemoji:stuffed-flatbread',
+    keywords: ['paratha', 'naan', 'roti', 'chapati', 'kulcha', 'wrap', 'roll', 'kathi roll'],
   },
   lunchDining: {
     label: 'Lunch',
@@ -97,45 +112,135 @@ const mealIconCatalog = {
     icon: 'material-symbols:set-meal',
     keywords: ['thali', 'combo', 'set meal', 'meal box', 'south indian meal', 'full meal'],
   },
+  bentoBox: {
+    label: 'Meal box',
+    icon: 'twemoji:bento-box',
+    keywords: ['meal prep', 'lunch box', 'bento', 'combo meal', 'packed meal'],
+  },
   riceBowl: {
     label: 'Rice bowl',
     icon: 'material-symbols:rice-bowl',
     keywords: ['rice', 'biryani', 'pulao', 'pulav', 'khichdi', 'kichdi', 'curd rice', 'lemon rice', 'tomato rice'],
+  },
+  cookedRice: {
+    label: 'Cooked rice',
+    icon: 'twemoji:cooked-rice',
+    keywords: ['fried rice', 'jeera rice', 'plain rice', 'steamed rice', 'ghee rice'],
+  },
+  riceBall: {
+    label: 'Rice snack',
+    icon: 'twemoji:rice-ball',
+    keywords: ['onigiri', 'rice snack', 'rice cake', 'rice bite'],
+  },
+  riceCracker: {
+    label: 'Crisp snack',
+    icon: 'twemoji:rice-cracker',
+    keywords: ['cracker', 'khakhra', 'papad', 'murukku', 'snack'],
   },
   soupKitchen: {
     label: 'Curry',
     icon: 'material-symbols:soup-kitchen',
     keywords: ['curry', 'sambar', 'rasam', 'dal', 'gravy', 'soup', 'stew', 'korma'],
   },
+  potOfFood: {
+    label: 'Pot meal',
+    icon: 'twemoji:pot-of-food',
+    keywords: ['biryani', 'pulao', 'pot rice', 'one pot meal', 'khichdi', 'kichdi'],
+  },
+  shallowPan: {
+    label: 'Pan meal',
+    icon: 'twemoji:shallow-pan-of-food',
+    keywords: ['fried rice', 'stir fry', 'paella', 'mixed rice', 'tawa pulao'],
+  },
   ramenDining: {
     label: 'Bowl',
     icon: 'material-symbols:ramen-dining',
     keywords: ['noodles', 'ramen', 'maggi', 'sevai', 'vermicelli', 'bowl meal'],
+  },
+  steamingBowl: {
+    label: 'Steaming bowl',
+    icon: 'twemoji:steaming-bowl',
+    keywords: ['noodle soup', 'pho', 'soup bowl', 'porridge', 'kanji'],
+  },
+  takeoutBox: {
+    label: 'Takeout',
+    icon: 'twemoji:takeout-box',
+    keywords: ['chinese', 'indo chinese', 'schezwan', 'manchurian', 'hakka noodles', 'takeout'],
+  },
+  dumpling: {
+    label: 'Dumpling',
+    icon: 'twemoji:dumpling',
+    keywords: ['momos', 'dumpling', 'dimsum', 'gyoza', 'wonton'],
   },
   localCafe: {
     label: 'Tea / coffee',
     icon: 'material-symbols:local-cafe',
     keywords: ['tea', 'chai', 'coffee', 'filter coffee', 'latte', 'beverage', 'drink'],
   },
+  teacup: {
+    label: 'Tea',
+    icon: 'twemoji:teacup-without-handle',
+    keywords: ['chai', 'tea', 'green tea', 'milk tea'],
+  },
+  hotBeverage: {
+    label: 'Hot drink',
+    icon: 'twemoji:hot-beverage',
+    keywords: ['filter coffee', 'coffee', 'cappuccino', 'hot drink', 'hot chocolate'],
+  },
   egg: {
     label: 'Egg',
     icon: 'material-symbols:egg',
     keywords: ['egg', 'omelette', 'omelet', 'anda', 'boiled egg'],
+  },
+  poultryLeg: {
+    label: 'Chicken',
+    icon: 'twemoji:poultry-leg',
+    keywords: ['chicken', 'tandoori', '65', 'fried chicken', 'drumstick'],
+  },
+  cutOfMeat: {
+    label: 'Meat',
+    icon: 'twemoji:cut-of-meat',
+    keywords: ['mutton', 'lamb', 'meat', 'steak', 'beef'],
+  },
+  fishMeal: {
+    label: 'Fish',
+    icon: 'twemoji:fish',
+    keywords: ['fish', 'seafood', 'fish curry', 'fish fry', 'prawn'],
   },
   cookie: {
     label: 'Snack',
     icon: 'material-symbols:cookie',
     keywords: ['snack', 'cookie', 'biscuit', 'cracker', 'rusk'],
   },
+  falafel: {
+    label: 'Fritter',
+    icon: 'twemoji:falafel',
+    keywords: ['vada', 'medu vada', 'pakora', 'bhaji', 'fritter'],
+  },
+  salad: {
+    label: 'Salad',
+    icon: 'twemoji:green-salad',
+    keywords: ['salad', 'kosambari', 'kachumber', 'veggie bowl'],
+  },
   icecream: {
     label: 'Dessert',
     icon: 'material-symbols:icecream',
     keywords: ['dessert', 'ice cream', 'kulfi', 'sweet'],
   },
+  shortcake: {
+    label: 'Sweet',
+    icon: 'twemoji:shortcake',
+    keywords: ['cake', 'pastry', 'mithai', 'sweet', 'dessert'],
+  },
   localPizza: {
     label: 'Pizza',
     icon: 'material-symbols:local-pizza',
     keywords: ['pizza', 'slice'],
+  },
+  sandwich: {
+    label: 'Sandwich',
+    icon: 'twemoji:sandwich',
+    keywords: ['sandwich', 'toastie', 'grill sandwich', 'club sandwich'],
   },
 } satisfies Record<string, MealIconDefinition>
 
@@ -510,7 +615,7 @@ function MealsScreen({
       .sort((left, right) => right.score - left.score || left.index - right.index),
     [title],
   )
-  const mealIconPages = useMemo(() => chunkItems(rankedMealIcons, 12), [rankedMealIcons])
+  const mealIconPages = useMemo(() => chunkItems(rankedMealIcons, 16), [rankedMealIcons])
   const activeRgbColor = useMemo(() => hexToRgb(color) ?? hexToRgb(mealColors[0])!, [color])
   const isPresetColor = mealColors.includes(color)
 
@@ -627,11 +732,12 @@ function MealsScreen({
                             key={key}
                             className={icon === key ? 'icon-choice active' : 'icon-choice'}
                             onClick={() => setIcon(key)}
+                            aria-label={item.label}
+                            aria-pressed={icon === key}
                             title={item.label}
                             type="button"
                           >
                             <Icon icon={item.icon} height={20} width={20} />
-                            <span>{item.label}</span>
                           </button>
                         ))}
                       </div>

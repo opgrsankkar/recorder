@@ -283,7 +283,7 @@ textarea:focus {
 
 .icon-page {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   min-width: 100%;
   scroll-snap-align: start;
@@ -295,18 +295,11 @@ textarea:focus {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--heading);
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-  min-height: 66px;
-  padding: 8px 6px;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 6px;
   width: 100%;
-}
-
-.icon-choice span {
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.1;
 }
 
 .icon-choice.active {
