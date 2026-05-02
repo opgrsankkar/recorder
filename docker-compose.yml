@@ -1,0 +1,33 @@
+services:
+  recorder-sankkar:
+    build:
+      context: .
+    container_name: recorder-sankkar
+    restart: unless-stopped
+    depends_on:
+      recorder-postgres:
+        condition: service_healthy
+    environment:
+      PORT: 4100
+      DATABASE_URL: postgresql://recorder:recorder@recorder-postgres:5432/recorder
+    ports:
+      - "4100:4100"
+
+  recorder-postgres:
+    image: postgres:16-alpine
+    container_name: recorder-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: recorder
+      POSTGRES_USER: recorder
+      POSTGRES_PASSWORD: recorder
+    volumes:
+      - recorder-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recorder -d recorder"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  recorder-postgres-data:

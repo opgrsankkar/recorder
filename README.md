@@ -9,21 +9,41 @@ npm install
 npm run dev
 ```
 
-Without `VITE_CONVEX_URL`, the app runs in local-storage mode so the interface is usable immediately.
+This starts:
 
-## Convex
+- the React dev server on `http://localhost:5173`
+- the local API server on `http://localhost:4100`
 
-```sh
-npm run dev:convex
-```
-
-After Convex is configured, put the deployment URL in `.env.local`:
+Configure the API server with `.env` values if you do not want the defaults:
 
 ```sh
-VITE_CONVEX_URL=https://your-deployment.convex.cloud
+cp .env.example .env
 ```
 
-Then run the UI with `npm run dev`, or use `npm run dev:full` to run both Vite and Convex together.
+The default database connection is:
+
+```sh
+DATABASE_URL=postgresql://recorder:recorder@localhost:5432/recorder
+```
+
+## Docker Deployment
+
+The production stack is designed to run as two local containers:
+
+- `recorder-sankkar`: serves the built React app and the API
+- `recorder-postgres`: stores entries in local PostgreSQL
+
+Bring the stack up with:
+
+```sh
+docker compose up -d --build
+```
+
+The app listens on `http://localhost:4100` inside the host, which is the port Caddy should reverse proxy.
+
+## Storage
+
+Entries are stored only in your local PostgreSQL database. There is no cloud sync path in the current app architecture.
 
 ## Themes
 

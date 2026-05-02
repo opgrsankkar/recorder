@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Icon } from '@iconify/react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { RgbColorPicker } from 'react-colorful'
+import CreatableSelect from 'react-select/creatable'
+import type { InputActionMeta, SingleValue } from 'react-select'
 import {
   Activity,
   BarChart3,
@@ -9,14 +13,10 @@ import {
   Coffee,
   Dumbbell,
   Home,
-  Loader2,
   Plus,
-  Sparkles,
   Trash2,
   Utensils,
 } from 'lucide-react'
-import { ConvexProvider, ConvexReactClient, useMutation, useQuery } from 'convex/react'
-import { makeFunctionReference } from 'convex/server'
 import { format, isSameDay, startOfDay } from 'date-fns'
 import './App.css'
 
@@ -52,7 +52,110 @@ const activitySuggestions = [
 ]
 
 const themeNames = ['Mint Ledger', 'Ink Sunrise', 'Plum Focus', 'Paper Trail', 'Night Market']
+type MealIconDefinition = {
+  label: string
+  icon: string
+  keywords: string[]
+}
 
+type RgbColor = {
+  r: number
+  g: number
+  b: number
+}
+
+const mealColors = ['#2f9e44', '#74b816', '#f59f00', '#f76707', '#e03131', '#c2255c', '#9c36b5', '#5f3dc4', '#1971c2', '#0f766e', '#495057']
+
+const mealIconCatalog = {
+  restaurant: {
+    label: 'Plate',
+    icon: 'material-symbols:restaurant',
+    keywords: ['meal', 'food', 'plate', 'dish', 'family meal'],
+  },
+  breakfastDining: {
+    label: 'Breakfast',
+    icon: 'material-symbols:breakfast-dining',
+    keywords: ['breakfast', 'morning', 'poha', 'upma', 'idli', 'dosa', 'uttapam', 'pongal', 'appam', 'pesarattu'],
+  },
+  bakeryDining: {
+    label: 'Bread',
+    icon: 'material-symbols:bakery-dining',
+    keywords: ['bread', 'bakery', 'toast', 'croissant', 'paratha', 'naan', 'roti', 'chapati', 'kulcha', 'bun'],
+  },
+  lunchDining: {
+    label: 'Lunch',
+    icon: 'material-symbols:lunch-dining',
+    keywords: ['lunch', 'afternoon', 'veg meal', 'sabzi', 'paneer', 'dal chawal'],
+  },
+  dinnerDining: {
+    label: 'Dinner',
+    icon: 'material-symbols:dinner-dining',
+    keywords: ['dinner', 'night', 'supper', 'hearty meal', 'non veg'],
+  },
+  setMeal: {
+    label: 'Set meal',
+    icon: 'material-symbols:set-meal',
+    keywords: ['thali', 'combo', 'set meal', 'meal box', 'south indian meal', 'full meal'],
+  },
+  riceBowl: {
+    label: 'Rice bowl',
+    icon: 'material-symbols:rice-bowl',
+    keywords: ['rice', 'biryani', 'pulao', 'pulav', 'khichdi', 'kichdi', 'curd rice', 'lemon rice', 'tomato rice'],
+  },
+  soupKitchen: {
+    label: 'Curry',
+    icon: 'material-symbols:soup-kitchen',
+    keywords: ['curry', 'sambar', 'rasam', 'dal', 'gravy', 'soup', 'stew', 'korma'],
+  },
+  ramenDining: {
+    label: 'Bowl',
+    icon: 'material-symbols:ramen-dining',
+    keywords: ['noodles', 'ramen', 'maggi', 'sevai', 'vermicelli', 'bowl meal'],
+  },
+  localCafe: {
+    label: 'Tea / coffee',
+    icon: 'material-symbols:local-cafe',
+    keywords: ['tea', 'chai', 'coffee', 'filter coffee', 'latte', 'beverage', 'drink'],
+  },
+  egg: {
+    label: 'Egg',
+    icon: 'material-symbols:egg',
+    keywords: ['egg', 'omelette', 'omelet', 'anda', 'boiled egg'],
+  },
+  cookie: {
+    label: 'Snack',
+    icon: 'material-symbols:cookie',
+    keywords: ['snack', 'cookie', 'biscuit', 'cracker', 'rusk'],
+  },
+  icecream: {
+    label: 'Dessert',
+    icon: 'material-symbols:icecream',
+    keywords: ['dessert', 'ice cream', 'kulfi', 'sweet'],
+  },
+  localPizza: {
+    label: 'Pizza',
+    icon: 'material-symbols:local-pizza',
+    keywords: ['pizza', 'slice'],
+  },
+} satisfies Record<string, MealIconDefinition>
+
+const legacyMealIconAliases = {
+  utensils: 'restaurant',
+  pizza: 'localPizza',
+  sandwich: 'setMeal',
+  soup: 'soupKitchen',
+  coffee: 'localCafe',
+  soda: 'localCafe',
+  croissant: 'bakeryDining',
+  cookie: 'cookie',
+  iceCream: 'icecream',
+  fish: 'setMeal',
+  beef: 'dinnerDining',
+  apple: 'breakfastDining',
+  chefHat: 'setMeal',
+} satisfies Record<string, keyof typeof mealIconCatalog>
+
+type MealIconKey = keyof typeof mealIconCatalog
 type MealSlot = (typeof mealSlots)[number]
 type DayPart = (typeof dayParts)[number]
 type Screen = 'meals' | 'things' | 'calendar' | 'report'
@@ -64,52 +167,200 @@ type Entry = {
   title: string
   date: string
   period: MealSlot | DayPart | string
-  color: string
+  color?: string
+  icon?: MealIconKey
   note?: string
   createdAt: number
+  mealItemId?: string
 }
 
-type NewEntry = Omit<Entry, 'id' | 'createdAt'>
+type MealItem = {
+  id: string
+  title: string
+  normalizedTitle: string
+  color: string
+  icon: MealIconKey
+  usageCount: number
+}
 
-const api = {
-  entries: {
-    list: makeFunctionReference<'query', Record<string, never>, Entry[]>('entries:list'),
-    add: makeFunctionReference<'mutation', NewEntry, string>('entries:add'),
-    remove: makeFunctionReference<'mutation', { id: string }, null>('entries:remove'),
-  },
+type DisplayEntry = Entry & {
+  displayTitle: string
+  displayColor: string
+  displayIcon: MealIconKey
+}
+
+type ActivityDraft = {
+  kind: 'activity'
+  title: string
+  date: string
+  period: string
+  color: string
+  note?: string
+}
+
+type MealDraft = {
+  kind: 'meal'
+  title: string
+  date: string
+  period: string
+  color: string
+  icon: MealIconKey
+}
+
+type NewEntry = ActivityDraft | MealDraft
+
+type BootstrapPayload = {
+  entries: Entry[]
+  mealItems: MealItem[]
+}
+
+type CreateEntryResponse = {
+  entry: Entry
+  mealItems?: MealItem[]
+}
+
+type DeleteEntryResponse = {
+  ok: boolean
+  mealItems?: MealItem[]
+}
+
+type MealOption = {
+  value: string
+  label: string
+  item?: MealItem
 }
 
 const todayKey = () => format(new Date(), 'yyyy-MM-dd')
-const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined
-const convexClient = convexUrl ? new ConvexReactClient(convexUrl) : null
+
+function normalizeTitle(value: string) {
+  return value.trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function normalizeMealIconKey(key?: string): MealIconKey {
+  if (key && key in mealIconCatalog) {
+    return key as MealIconKey
+  }
+
+  if (key && key in legacyMealIconAliases) {
+    return legacyMealIconAliases[key as keyof typeof legacyMealIconAliases]
+  }
+
+  return 'restaurant'
+}
+
+function scoreMealIcon(icon: MealIconDefinition, query: string) {
+  const normalizedQuery = normalizeTitle(query)
+  if (!normalizedQuery) return 0
+
+  const searchTerms = [icon.label, ...icon.keywords].map(normalizeTitle)
+  let score = 0
+
+  for (const term of searchTerms) {
+    if (term === normalizedQuery) {
+      score += 120
+      continue
+    }
+
+    if (term.startsWith(normalizedQuery) || normalizedQuery.startsWith(term)) {
+      score += 70
+      continue
+    }
+
+    if (term.includes(normalizedQuery) || normalizedQuery.includes(term)) {
+      score += 48
+    }
+  }
+
+  for (const token of normalizedQuery.split(' ').filter(Boolean)) {
+    for (const term of searchTerms) {
+      if (term === token) {
+        score += 28
+      } else if (term.split(' ').includes(token)) {
+        score += 18
+      } else if (term.includes(token)) {
+        score += 8
+      }
+    }
+  }
+
+  return score
+}
+
+function chunkItems<T>(items: T[], size: number) {
+  const pages: T[][] = []
+
+  for (let index = 0; index < items.length; index += size) {
+    pages.push(items.slice(index, index + size))
+  }
+
+  return pages
+}
+
+function clampChannel(value: number) {
+  return Math.max(0, Math.min(255, Math.round(value)))
+}
+
+function hexToRgb(value: string): RgbColor | null {
+  const normalized = value.trim().replace('#', '')
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(normalized)) {
+    return null
+  }
+
+  const full = normalized.length === 3 ? normalized.split('').map((part) => `${part}${part}`).join('') : normalized
+
+  return {
+    r: parseInt(full.slice(0, 2), 16),
+    g: parseInt(full.slice(2, 4), 16),
+    b: parseInt(full.slice(4, 6), 16),
+  }
+}
+
+function rgbToHex(color: RgbColor) {
+  return `#${[color.r, color.g, color.b].map((channel) => clampChannel(channel).toString(16).padStart(2, '0')).join('')}`
+}
+
+function getMealIcon(key?: string) {
+  const iconKey = normalizeMealIconKey(key)
+  return mealIconCatalog[iconKey]
+}
+
+function MealGlyph({ iconKey, size }: { iconKey?: string; size: number }) {
+  const icon = getMealIcon(iconKey)
+
+  return <Icon icon={icon.icon} height={size} width={size} />
+}
+
+function resolveEntry(entry: Entry, mealItemMap: Map<string, MealItem>) {
+  if (entry.kind === 'meal' && entry.mealItemId) {
+    const mealItem = mealItemMap.get(entry.mealItemId)
+    if (mealItem) {
+      return {
+        ...entry,
+        displayTitle: mealItem.title,
+        displayColor: mealItem.color,
+        displayIcon: normalizeMealIconKey(mealItem.icon),
+      } satisfies DisplayEntry
+    }
+  }
+
+  return {
+    ...entry,
+    displayTitle: entry.title,
+    displayColor: entry.color || '#0f766e',
+    displayIcon: normalizeMealIconKey(entry.icon || (entry.kind === 'activity' ? 'setMeal' : 'restaurant')),
+  } satisfies DisplayEntry
+}
 
 function App() {
   const initialTheme = getThemeFromUrl()
+  const store = useApiStore()
 
-  return convexClient ? (
-    <ConvexProvider client={convexClient}>
-      <ConvexRecorder initialTheme={initialTheme} />
-    </ConvexProvider>
-  ) : (
-    <LocalRecorder initialTheme={initialTheme} />
-  )
+  return <RecorderApp initialTheme={initialTheme} store={store} />
 }
 
-function LocalRecorder({ initialTheme }: { initialTheme: number }) {
-  const store = useLocalStore()
+type Store = ReturnType<typeof useApiStore>
 
-  return <RecorderApp initialTheme={initialTheme} mode="local" store={store} />
-}
-
-function ConvexRecorder({ initialTheme }: { initialTheme: number }) {
-  const store = useConvexStore()
-
-  return <RecorderApp initialTheme={initialTheme} mode="convex" store={store} />
-}
-
-type Store = ReturnType<typeof useLocalStore>
-
-function RecorderApp({ initialTheme, mode, store }: { initialTheme: number; mode: 'convex' | 'local'; store: Store }) {
+function RecorderApp({ initialTheme, store }: { initialTheme: number; store: Store }) {
   const [screen, setScreen] = useState<Screen>('meals')
   const [theme, setTheme] = useState(initialTheme)
   const [selectedDate, setSelectedDate] = useState(todayKey())
@@ -121,7 +372,8 @@ function RecorderApp({ initialTheme, mode, store }: { initialTheme: number; mode
     window.history.replaceState({}, '', nextUrl)
   }, [theme])
 
-  const entries = store.entries
+  const mealItemMap = useMemo(() => new Map(store.mealItems.map((item) => [item.id, item])), [store.mealItems])
+  const entries = useMemo(() => store.entries.map((entry) => resolveEntry(entry, mealItemMap)), [mealItemMap, store.entries])
   const selectedEntries = entries.filter((entry) => entry.date === selectedDate)
   const todaysMeals = entries.filter((entry) => entry.kind === 'meal' && entry.date === todayKey())
   const todaysActivities = entries.filter((entry) => entry.kind === 'activity' && entry.date === todayKey())
@@ -156,15 +408,23 @@ function RecorderApp({ initialTheme, mode, store }: { initialTheme: number; mode
             <p className="eyebrow">Personal recorder</p>
             <h1>{screenTitle(screen)}</h1>
           </div>
-          <div className="sync-pill" title={mode === 'convex' ? 'Using Convex database' : 'Using local storage until Convex is configured'}>
-            {store.loading ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />}
-            {mode === 'convex' ? 'Convex' : 'Local'}
-          </div>
         </header>
+
+        {store.error && (
+          <p className="inline-error" role="status">
+            {store.error}
+          </p>
+        )}
 
         <div className="content-grid">
           <section className="primary-pane">
-            {screen === 'meals' && <MealsScreen addEntry={store.addEntry} entries={todaysMeals} />}
+            {screen === 'meals' && (
+              <MealsScreen
+                addEntry={store.addEntry}
+                entries={todaysMeals}
+                mealItems={store.mealItems}
+              />
+            )}
             {screen === 'things' && <ThingsScreen addEntry={store.addEntry} entries={todaysActivities} />}
             {screen === 'calendar' && (
               <CalendarScreen
@@ -217,19 +477,116 @@ function RecorderApp({ initialTheme, mode, store }: { initialTheme: number; mode
   )
 }
 
-function MealsScreen({ addEntry, entries }: { addEntry: (entry: NewEntry) => void; entries: Entry[] }) {
+function MealsScreen({
+  addEntry,
+  entries,
+  mealItems,
+}: {
+  addEntry: (entry: NewEntry) => void
+  entries: DisplayEntry[]
+  mealItems: MealItem[]
+}) {
   const [date, setDate] = useState(todayKey())
   const [slot, setSlot] = useState<MealSlot>('Breakfast')
   const [title, setTitle] = useState('')
-  const [color, setColor] = useState('#2f9e44')
+  const [color, setColor] = useState(mealColors[0])
+  const [icon, setIcon] = useState<MealIconKey>('restaurant')
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [customColorOpen, setCustomColorOpen] = useState(false)
+  const pickerRef = useRef<HTMLDivElement | null>(null)
 
-  const usedSlots = new Set(entries.map((entry) => entry.period))
+  const mealOptions = useMemo<MealOption[]>(
+    () => mealItems.map((item) => ({ value: item.id, label: item.title, item })),
+    [mealItems],
+  )
+  const rankedMealIcons = useMemo(
+    () => (Object.keys(mealIconCatalog) as MealIconKey[])
+      .map((key, index) => ({
+        key,
+        item: mealIconCatalog[key],
+        score: scoreMealIcon(mealIconCatalog[key], title),
+        index,
+      }))
+      .sort((left, right) => right.score - left.score || left.index - right.index),
+    [title],
+  )
+  const mealIconPages = useMemo(() => chunkItems(rankedMealIcons, 12), [rankedMealIcons])
+  const activeRgbColor = useMemo(() => hexToRgb(color) ?? hexToRgb(mealColors[0])!, [color])
+  const isPresetColor = mealColors.includes(color)
+
+  const populatedSlots = mealSlots
+    .map((mealSlot) => ({
+      slot: mealSlot,
+      count: entries.filter((entry) => entry.period === mealSlot).length,
+    }))
+    .filter((group) => group.count > 0)
+
+  useEffect(() => {
+    function handlePointer(event: MouseEvent) {
+      if (!pickerRef.current?.contains(event.target as Node)) {
+        setPickerOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointer)
+    return () => document.removeEventListener('mousedown', handlePointer)
+  }, [])
+
+  function applyMealItemProfile(mealItem: MealItem) {
+    setTitle(mealItem.title)
+    setColor(mealItem.color)
+    setIcon(normalizeMealIconKey(mealItem.icon))
+    setCustomColorOpen(!mealColors.includes(mealItem.color))
+  }
+
+  function syncProfileFromTypedTitle(nextTitle: string) {
+    const matchedItem = mealItems.find((item) => item.normalizedTitle === normalizeTitle(nextTitle))
+    if (matchedItem) {
+      applyMealItemProfile(matchedItem)
+      return
+    }
+
+    setTitle(nextTitle)
+  }
 
   function submit() {
     const trimmed = title.trim()
     if (!trimmed) return
-    addEntry({ kind: 'meal', title: trimmed, date, period: slot, color })
+
+    addEntry({
+      kind: 'meal',
+      title: trimmed,
+      date,
+      period: slot,
+      color,
+      icon,
+    })
     setTitle('')
+    setColor(mealColors[0])
+    setIcon('restaurant')
+    setCustomColorOpen(false)
+    setPickerOpen(false)
+  }
+
+  const selectedOption = useMemo(() => {
+    if (!title) return null
+
+    const matched = mealItems.find((item) => item.normalizedTitle === normalizeTitle(title))
+    if (matched) {
+      return { value: matched.id, label: matched.title, item: matched }
+    }
+
+    return { value: title, label: title }
+  }, [mealItems, title])
+
+  function togglePickerOpen() {
+    setPickerOpen((current) => {
+      const next = !current
+      if (next) {
+        setCustomColorOpen(!mealColors.includes(color))
+      }
+      return next
+    })
   }
 
   return (
@@ -247,36 +604,136 @@ function MealsScreen({ addEntry, entries }: { addEntry: (entry: NewEntry) => voi
             ))}
           </select>
         </label>
-        <label className="wide-field">
-          <span>What did you have?</span>
-          <input
-            autoFocus
-            placeholder="Poha, coffee, curd rice..."
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            onKeyDown={(event) => event.key === 'Enter' && submit()}
-          />
-        </label>
-        <ColorChoice value={color} onChange={setColor} />
+        <div className="wide-field meal-editor">
+          <div className="meal-metadata" ref={pickerRef}>
+            <span className="field-label">Look</span>
+            <button
+              className="meal-meta-trigger"
+              onClick={togglePickerOpen}
+              style={{ '--swatch-color': color } as CSSProperties}
+              type="button"
+            >
+              <MealGlyph iconKey={icon} size={18} />
+            </button>
+            {pickerOpen && (
+              <div className="meal-meta-popover">
+                <div className="meal-meta-section">
+                  <p>Icon</p>
+                  <div className="icon-carousel" aria-label="Meal icons">
+                    {mealIconPages.map((page, pageIndex) => (
+                      <div className="icon-page" key={`icon-page-${pageIndex}`}>
+                        {page.map(({ key, item }) => (
+                          <button
+                            key={key}
+                            className={icon === key ? 'icon-choice active' : 'icon-choice'}
+                            onClick={() => setIcon(key)}
+                            title={item.label}
+                            type="button"
+                          >
+                            <Icon icon={item.icon} height={20} width={20} />
+                            <span>{item.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                  {mealIconPages.length > 1 && <small className="icon-scroll-hint">Swipe sideways for more</small>}
+                </div>
+                <div className="meal-meta-section">
+                  <p>Color</p>
+                  <div className="meal-swatch-grid">
+                    {mealColors.map((swatch) => (
+                      <button
+                        key={swatch}
+                        className={color === swatch ? 'meal-swatch active' : 'meal-swatch'}
+                        onClick={() => {
+                          setColor(swatch)
+                          setCustomColorOpen(false)
+                        }}
+                        style={{ background: swatch }}
+                        type="button"
+                      />
+                    ))}
+                    <button
+                      className={customColorOpen || !isPresetColor ? 'meal-swatch meal-swatch-custom active' : 'meal-swatch meal-swatch-custom'}
+                      onClick={() => setCustomColorOpen(true)}
+                      style={{ '--swatch-color': color } as CSSProperties}
+                      type="button"
+                    >
+                      RGB
+                    </button>
+                  </div>
+                  {customColorOpen && (
+                    <div className="custom-color-panel">
+                      <div className="custom-color-header">
+                        <span className="custom-color-preview" style={{ background: color }} />
+                        <strong>{color.toUpperCase()}</strong>
+                      </div>
+                      <RgbColorPicker color={activeRgbColor} onChange={(nextColor) => setColor(rgbToHex(nextColor))} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <label className="meal-input-wrap">
+            <span>What did you have?</span>
+            <CreatableSelect
+              classNamePrefix="meal-select"
+              inputValue={title}
+              isClearable
+              menuPlacement="auto"
+              onChange={(option: SingleValue<MealOption>) => {
+                if (!option) {
+                  setTitle('')
+                  return
+                }
+                if (option.item) {
+                  applyMealItemProfile(option.item)
+                  return
+                }
+                setTitle(option.label)
+              }}
+              onCreateOption={(value) => {
+                const trimmed = value.trim()
+                if (!trimmed) return
+                setTitle(trimmed)
+              }}
+              onInputChange={(value: string, meta: InputActionMeta) => {
+                if (meta.action === 'input-change') {
+                  syncProfileFromTypedTitle(value)
+                }
+              }}
+              options={mealOptions}
+              placeholder="Poha, pizza, coffee..."
+              value={selectedOption}
+              formatCreateLabel={(value) => `Use "${value}"`}
+              noOptionsMessage={({ inputValue }) => (inputValue ? 'Press enter to use this' : 'Start typing to see past meals')}
+            />
+          </label>
+        </div>
         <button className="primary-action" onClick={submit} type="button">
           <Plus size={18} />
           Add meal
         </button>
       </EntryFormShell>
 
-      <section className="slot-board">
-        {mealSlots.map((mealSlot) => (
-          <div key={mealSlot} className={usedSlots.has(mealSlot) ? 'slot filled' : 'slot'}>
-            <span>{mealSlot}</span>
-            <strong>{entries.filter((entry) => entry.period === mealSlot).length || ''}</strong>
-          </div>
-        ))}
-      </section>
+      {populatedSlots.length > 0 && (
+        <section className="slot-board slot-board-compact">
+          {populatedSlots.map((group) => (
+            <div key={group.slot} className="slot filled">
+              <span>{group.slot}</span>
+              <strong>{group.count}</strong>
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   )
 }
 
-function ThingsScreen({ addEntry, entries }: { addEntry: (entry: NewEntry) => void; entries: Entry[] }) {
+function ThingsScreen({ addEntry, entries }: { addEntry: (entry: NewEntry) => void; entries: DisplayEntry[] }) {
   const [date, setDate] = useState(todayKey())
   const [period, setPeriod] = useState<DayPart>('Morning')
   const [title, setTitle] = useState('')
@@ -350,7 +807,7 @@ function CalendarScreen({
   selectedDate,
   setSelectedDate,
 }: {
-  entries: Entry[]
+  entries: DisplayEntry[]
   selectedDate: string
   setSelectedDate: (date: string) => void
 }) {
@@ -386,7 +843,7 @@ function CalendarScreen({
               >
                 <span>{format(day, 'd')}</span>
                 <div className="day-dots">
-                  {dayEntries.slice(0, 3).map((entry) => <i key={entry.id} style={{ background: entry.color }} />)}
+                  {dayEntries.slice(0, 3).map((entry) => <i key={entry.id} style={{ background: entry.displayColor }} />)}
                 </div>
               </button>
             )
@@ -397,7 +854,7 @@ function CalendarScreen({
   )
 }
 
-function ReportScreen({ entries }: { entries: Entry[] }) {
+function ReportScreen({ entries }: { entries: DisplayEntry[] }) {
   const lastSeven = [...Array(7)].map((_, index) => {
     const day = new Date()
     day.setDate(day.getDate() - (6 - index))
@@ -451,9 +908,9 @@ function ReportScreen({ entries }: { entries: Entry[] }) {
   )
 }
 
-function EntryFormShell({ children, icon, title, accent }: { children: React.ReactNode; icon: React.ReactNode; title: string; accent: string }) {
+function EntryFormShell({ children, icon, title, accent }: { children: ReactNode; icon: ReactNode; title: string; accent: string }) {
   return (
-    <section className="entry-form" style={{ '--accent-live': accent } as React.CSSProperties}>
+    <section className="entry-form" style={{ '--accent-live': accent } as CSSProperties}>
       <div className="form-title">
         <span>{icon}</span>
         <h2>{title}</h2>
@@ -486,7 +943,7 @@ function QuickChips({ items, onPick }: { items: string[]; onPick: (item: string)
   return <div className="quick-chips">{items.map((item) => <button key={item} onClick={() => onPick(item)} type="button">{item}</button>)}</div>
 }
 
-function DaySummary({ date, entries, removeEntry }: { date: string; entries: Entry[]; removeEntry: (id: string) => void }) {
+function DaySummary({ date, entries, removeEntry }: { date: string; entries: DisplayEntry[]; removeEntry: (id: string) => void }) {
   const meals = entries.filter((entry) => entry.kind === 'meal')
   const things = entries.filter((entry) => entry.kind === 'activity')
 
@@ -505,12 +962,14 @@ function DaySummary({ date, entries, removeEntry }: { date: string; entries: Ent
   )
 }
 
-function EntryRow({ entry, removeEntry }: { entry: Entry; removeEntry?: (id: string) => void }) {
+function EntryRow({ entry, removeEntry }: { entry: DisplayEntry; removeEntry?: (id: string) => void }) {
   return (
     <article className="entry-row">
-      <i style={{ background: entry.color }} />
+      <div className="entry-chip" style={{ '--entry-color': entry.displayColor } as CSSProperties}>
+        <MealGlyph iconKey={entry.displayIcon} size={16} />
+      </div>
       <div>
-        <strong>{entry.title}</strong>
+        <strong>{entry.displayTitle}</strong>
         <span>{entry.period}{entry.note ? ` · ${entry.note}` : ''}</span>
       </div>
       {removeEntry && <button type="button" onClick={() => removeEntry(entry.id)} title="Delete"><Trash2 size={16} /></button>}
@@ -518,41 +977,96 @@ function EntryRow({ entry, removeEntry }: { entry: Entry; removeEntry?: (id: str
   )
 }
 
-function useLocalStore() {
-  const [entries, setEntries] = useState<Entry[]>(() => {
-    const stored = localStorage.getItem('recorder.entries')
-    return stored ? JSON.parse(stored) as Entry[] : []
-  })
+function useApiStore() {
+  const [entries, setEntries] = useState<Entry[]>([])
+  const [mealItems, setMealItems] = useState<MealItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    localStorage.setItem('recorder.entries', JSON.stringify(entries))
-  }, [entries])
+    let cancelled = false
+
+    async function loadData() {
+      try {
+        const response = await fetch('/api/bootstrap')
+        if (!response.ok) {
+          throw new Error(`Failed to load data (${response.status})`)
+        }
+        const payload = await response.json() as BootstrapPayload
+        if (!cancelled) {
+          setEntries(payload.entries)
+          setMealItems(payload.mealItems)
+          setError(null)
+        }
+      } catch (caughtError) {
+        if (!cancelled) {
+          const message = caughtError instanceof Error ? caughtError.message : 'Failed to reach the recorder server'
+          setError(message)
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    void loadData()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return {
     entries,
-    loading: false,
+    mealItems,
+    loading,
+    error,
     addEntry(entry: NewEntry) {
-      setEntries((current) => [{ ...entry, id: crypto.randomUUID(), createdAt: Date.now() }, ...current])
+      void (async () => {
+        try {
+          const response = await fetch('/api/entries', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(entry),
+          })
+
+          if (!response.ok) {
+            throw new Error(`Failed to save entry (${response.status})`)
+          }
+
+          const payload = await response.json() as CreateEntryResponse
+          setEntries((current) => [payload.entry, ...current])
+          if (payload.mealItems) {
+            setMealItems(payload.mealItems)
+          }
+          setError(null)
+        } catch (caughtError) {
+          const message = caughtError instanceof Error ? caughtError.message : 'Failed to save entry'
+          setError(message)
+        }
+      })()
     },
     removeEntry(id: string) {
-      setEntries((current) => current.filter((entry) => entry.id !== id))
-    },
-  }
-}
+      void (async () => {
+        try {
+          const response = await fetch(`/api/entries/${id}`, { method: 'DELETE' })
 
-function useConvexStore() {
-  const entries = useQuery(api.entries.list, {})
-  const add = useMutation(api.entries.add)
-  const remove = useMutation(api.entries.remove)
+          if (!response.ok) {
+            throw new Error(`Failed to delete entry (${response.status})`)
+          }
 
-  return {
-    entries: entries ?? [],
-    loading: entries === undefined,
-    addEntry(entry: NewEntry) {
-      void add(entry)
-    },
-    removeEntry(id: string) {
-      void remove({ id })
+          const payload = await response.json() as DeleteEntryResponse
+          setEntries((current) => current.filter((entry) => entry.id !== id))
+          if (payload.mealItems) {
+            setMealItems(payload.mealItems)
+          }
+          setError(null)
+        } catch (caughtError) {
+          const message = caughtError instanceof Error ? caughtError.message : 'Failed to delete entry'
+          setError(message)
+        }
+      })()
     },
   }
 }

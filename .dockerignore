@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-devcheck
+.git
+.gitignore
+convex
+IMG_8549.jpeg
